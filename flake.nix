@@ -50,7 +50,7 @@
 
             src = ./.;
 
-            vendorHash = "sha256-9ZgM6QP3uXLsRcsEktHTyNf6Txxus9sXyt175ivWG+c=";
+            vendorHash = "sha256-YAcvuYE4G+r04XGBBIE6XISdp4eGLk/R4hjxVD/XfD0=";
 
             env.CGO_ENABLED = "1";
 
