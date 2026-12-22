@@ -57,7 +57,7 @@ func usage() {
 	fmt.Fprint(os.Stderr, `age-plugin-1pass — age identity plugin backed by 1Password
 
 Usage:
-    age-plugin-1pass generate --account <acct> --vault <vault> [--name <name>] [-o OUTPUT] [-pq]
+    age-plugin-1pass generate --account <acct> --vault <vault> [--name <name>] [-o OUTPUT] [-legacy-x25519]
     age-plugin-1pass --version
 
 When invoked by age as "age-plugin-1pass --age-plugin=identity-v1", it runs

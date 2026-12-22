@@ -21,10 +21,11 @@ import (
 type KeyType string
 
 const (
-	// KeyTypeX25519 is the standard age X25519 identity (AGE-SECRET-KEY-1...).
+	// KeyTypeX25519 is the legacy, non-post-quantum age X25519 identity
+	// (AGE-SECRET-KEY-1...).
 	KeyTypeX25519 KeyType = "x25519"
 	// KeyTypeHybrid is the ML-KEM-768 + X25519 post-quantum hybrid identity
-	// (AGE-SECRET-KEY-PQ-1...), as produced by `age-keygen -pq`.
+	// (AGE-SECRET-KEY-PQ-1...).
 	KeyTypeHybrid KeyType = "hybrid"
 )
 

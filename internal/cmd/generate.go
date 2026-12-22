@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,7 +25,8 @@ type GenerateFlags struct {
 	Vault   string
 	Name    string
 	Output  string
-	PQ      bool
+	// LegacyX25519 selects a non-post-quantum key instead of the default hybrid one.
+	LegacyX25519 bool
 }
 
 // RunGenerate parses `generate` arguments and executes the subcommand.
@@ -41,16 +43,34 @@ func RunGenerate(args []string, version string) int {
 	fs.StringVar(&f.Name, "name", "", "item title for the 1Password entry (prompted if empty)")
 	fs.StringVar(&f.Output, "o", "", "write the identity file to this path instead of stdout")
 	fs.StringVar(&f.Output, "output", "", "write the identity file to this path instead of stdout")
-	fs.BoolVar(&f.PQ, "pq", false, "generate a post-quantum ML-KEM-768 + X25519 hybrid key")
+	fs.BoolVar(&f.LegacyX25519, "legacy-x25519", false, "generate a legacy X25519 key, which is not post-quantum")
+	var pq bool
+	fs.BoolFunc("pq", "generate a post-quantum hybrid key; this is the default, so the flag is only kept for existing scripts", func(s string) error {
+		v, err := strconv.ParseBool(s)
+		if err != nil {
+			return err
+		}
+		// age-keygen spells the legacy opt-in this way, so ignoring it would hand back a different
+		// key type than the caller asked for.
+		if !v {
+			return errors.New("use -legacy-x25519 to generate a key that is not post-quantum")
+		}
+		pq = true
+		return nil
+	})
 	fs.Usage = func() {
-		fmt.Fprint(os.Stderr, `Usage: age-plugin-1pass generate [--account <acct>] [--vault <vault>] [--name <name>] [-o FILE] [-pq]
+		fmt.Fprint(os.Stderr, `Usage: age-plugin-1pass generate [--account <acct>] [--vault <vault>] [--name <name>] [-o FILE] [-legacy-x25519]
 
-Generates a new age key, stores the private key in 1Password as a
+Generates a new post-quantum age key, stores the private key in 1Password as a
 Password-category item, and writes a self-contained identity file that
 can later be used with `+"`age -d -i <file>`"+`.
 `)
 	}
 	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if pq && f.LegacyX25519 {
+		fmt.Fprintln(os.Stderr, "age-plugin-1pass: -pq and -legacy-x25519 are mutually exclusive")
 		return 2
 	}
 
@@ -93,27 +113,9 @@ func runGenerate(f GenerateFlags, version string, stdin io.Reader, stdout, stder
 	}
 
 	// Generate the key locally first
-	var (
-		secretStr    string
-		recipientStr string
-		keyType      identity.KeyType
-	)
-	if f.PQ {
-		id, err := age.GenerateHybridIdentity()
-		if err != nil {
-			return fmt.Errorf("generate hybrid identity: %w", err)
-		}
-		secretStr = id.String()
-		recipientStr = id.Recipient().String()
-		keyType = identity.KeyTypeHybrid
-	} else {
-		id, err := age.GenerateX25519Identity()
-		if err != nil {
-			return fmt.Errorf("generate X25519 identity: %w", err)
-		}
-		secretStr = id.String()
-		recipientStr = id.Recipient().String()
-		keyType = identity.KeyTypeX25519
+	secretStr, recipientStr, keyType, err := generateKey(f.LegacyX25519)
+	if err != nil {
+		return err
 	}
 
 	ctx := context.Background()
@@ -179,6 +181,24 @@ func runGenerate(f GenerateFlags, version string, stdin io.Reader, stdout, stder
 		return err
 	}
 	return nil
+}
+
+// generateKey creates a new age key and returns its secret and recipient encodings along with the
+// key type to record in the identity file.
+func generateKey(legacyX25519 bool) (secret, recipient string, keyType identity.KeyType, err error) {
+	if legacyX25519 {
+		id, err := age.GenerateX25519Identity() //nolint:staticcheck // Deprecated for not being post-quantum; only reachable by explicit opt-in.
+		if err != nil {
+			return "", "", "", fmt.Errorf("generate X25519 identity: %w", err)
+		}
+		return id.String(), id.Recipient().String(), identity.KeyTypeX25519, nil
+	}
+
+	id, err := age.GenerateHybridIdentity()
+	if err != nil {
+		return "", "", "", fmt.Errorf("generate hybrid identity: %w", err)
+	}
+	return id.String(), id.Recipient().String(), identity.KeyTypeHybrid, nil
 }
 
 // promptIfEmpty returns flagValue when set, otherwise prompts on stderr and reads a line from

@@ -58,7 +58,7 @@ func decryptAll(t *testing.T, ciphertext []byte, id age.Identity) string {
 }
 
 func TestOnePassIdentityX25519RoundTrip(t *testing.T) {
-	real, err := age.GenerateX25519Identity()
+	real, err := age.GenerateX25519Identity() //nolint:staticcheck // Existing X25519 identities must keep decrypting.
 	if err != nil {
 		t.Fatalf("GenerateX25519Identity: %v", err)
 	}
