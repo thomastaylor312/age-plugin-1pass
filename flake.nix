@@ -31,7 +31,7 @@
 
           # Package version stamped into `main.version` at build time.
           # Bump this manually alongside the release tag.
-          version = "v0.1.0";
+          version = "v0.2.0";
 
           # The 1Password SDK's desktop-app auth path requires cgo, so every
           # build we produce keeps cgo enabled.
@@ -50,7 +50,7 @@
 
             src = ./.;
 
-            vendorHash = "sha256-9ZgM6QP3uXLsRcsEktHTyNf6Txxus9sXyt175ivWG+c=";
+            vendorHash = "sha256-DLaXZv0r7p63FUmEAhz5c05r4co6EF8tgTHAV4Q0BI0=";
 
             env.CGO_ENABLED = "1";
 

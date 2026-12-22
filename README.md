@@ -2,7 +2,8 @@
 
 An [age](https://age-encryption.org) identity plugin that stores private keys in
 [1Password](https://1password.com) and resolves them at decrypt time via the 1Password desktop-app
-integration. Supports both standard X25519 and post-quantum ML-KEM-768 + X25519 hybrid keys.
+integration. Generates post-quantum ML-KEM-768 + X25519 hybrid keys by default, and also supports
+legacy X25519 keys.
 
 The identity file is self-contained: it embeds the 1Password account and secret reference needed to
 fetch the key, so the same file works on any machine signed into that 1Password account.
@@ -12,7 +13,8 @@ fetch the key, so the same file works on any machine signed into that 1Password 
 - 1Password desktop app, running and signed into the target account.
 - **Integrate with other apps** enabled under *Settings → Developer* in the 1Password desktop app
   (required for the Go SDK's desktop-app auth).
-- [`age`](https://github.com/FiloSottile/age) installed on `PATH`.
+- [`age`](https://github.com/FiloSottile/age) installed on `PATH`. Encrypting to post-quantum
+  recipients requires v1.3.0 or later.
 - **CGO enabled** at build time — the 1Password Go SDK links native code.
 
 ## Install
@@ -96,7 +98,7 @@ The cache is purely optional; everything still builds from source without it.
 
 ## Quick start
 
-### Generate an X25519 identity
+### Generate an identity
 
 ```bash
 age-plugin-1pass generate \
@@ -106,21 +108,27 @@ age-plugin-1pass generate \
     -o ~/.config/age/1pass.key
 ```
 
-This creates a new X25519 keypair, stores the private key in the `password` field of a new
-Password-category item called `my-age-key` in your `Personal` vault, and writes an identity file to
-`~/.config/age/1pass.key`. The public key is printed to stderr so you can copy it into
+This creates a new post-quantum hybrid keypair, stores the private key in the `password` field of a
+new Password-category item called `my-age-key` in your `Personal` vault, and writes an identity file
+to `~/.config/age/1pass.key`. The public key is printed to stderr so you can copy it into
 `~/.config/age/recipients` or share it.
 
-### Generate a post-quantum hybrid identity
+### Generate a legacy X25519 identity
+
+X25519 keys are not post-quantum: files encrypted to them [could become decryptable in the
+future](https://age-encryption.org/pq-warning). Only use one if you need to share the recipient with
+tools that don't support post-quantum keys.
 
 ```bash
 age-plugin-1pass generate \
     --account 'My Personal Account' \
     --vault Personal \
-    --name my-age-pq-key \
-    -pq \
-    -o ~/.config/age/1pass-pq.key
+    --name my-legacy-age-key \
+    -legacy-x25519 \
+    -o ~/.config/age/1pass-legacy.key
 ```
+
+Existing X25519 identity files keep working for decryption without any flag.
 
 ### Encrypt and decrypt
 
@@ -149,7 +157,8 @@ age -d -i ~/.config/age/1pass.key hello.age
 | `--vault <name-or-id>` | no       | Destination vault; title or UUID. Prompted interactively if omitted.                                                                                                                                                            |
 | `--name <item-name>`   | no       | Item title. Prompted interactively if omitted.                                                                                                                                                                                  |
 | `-o, --output <path>`  | no       | Write to a file (refuses to overwrite) instead of stdout.                                                                                                                                                                       |
-| `-pq`                  | no       | Generate a post-quantum ML-KEM-768 + X25519 hybrid key.                                                                                                                                                                         |
+| `-legacy-x25519`       | no       | Generate a legacy X25519 key, which is not post-quantum.                                                                                                                                                                        |
+| `-pq`                  | no       | Generate a post-quantum hybrid key. This is the default; the flag is kept for existing scripts and can't be combined with `-legacy-x25519`.                                                                                     |
 
 ### Picking the right `--account` value
 
@@ -175,7 +184,7 @@ A generated identity file looks like:
 
 ```
 # created: 2026-04-06T22:15:00-07:00
-# public key: age1...
+# public key: age1pq1...
 # 1password: op://Personal/my-age-key/password
 # account: my.1password.com
 AGE-PLUGIN-1PASS-1...
@@ -187,7 +196,7 @@ The last line is a bech32 blob containing a small `key=value` payload:
 v=1
 account=my.1password.com
 ref=op://Personal/my-age-key/password
-type=x25519
+type=hybrid
 ```
 
 You can decode it with any bech32 tool for debugging — it contains only the account identifier and
@@ -210,9 +219,9 @@ titles and IDs.
 **Decryption hangs with no prompt** — the desktop app's approval dialog may be behind another
 window, or the app is locked. Unlock 1Password and retry.
 
-**`parse X25519 identity from 1Password ref ...`** — the item exists but the `password` field
-doesn't contain a valid `AGE-SECRET-KEY-...` string. This usually means the item was edited or
-created by hand. Regenerate with `age-plugin-1pass generate`.
+**`parse hybrid identity from 1Password ref ...`** (or `parse X25519 identity ...`) — the
+item exists but the `password` field doesn't contain a valid `AGE-SECRET-KEY-...` string. This
+usually means the item was edited or created by hand. Regenerate with `age-plugin-1pass generate`.
 
 ## Development
 
