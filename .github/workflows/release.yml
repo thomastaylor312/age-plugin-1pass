@@ -102,7 +102,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Nix
-        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
@@ -113,7 +113,7 @@ jobs:
         # paths to https://thomastaylor312.cachix.org. CACHIX_AUTH_TOKEN is
         # required in repository secrets for pushes to succeed; without it
         # the job still builds but acts as a read-only consumer.
-        uses: cachix/cachix-action@f495f3ffa2f3810a92e5cc0abc2c5d6a2a07ec82 # v17
+        uses: cachix/cachix-action@db925c3132f7fabf33e4c53b1da69595cfb2405a # v17
         with:
           name: thomastaylor312
           authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
@@ -141,7 +141,7 @@ jobs:
         run: ls -la dist
 
       - name: Create GitHub release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           files: |
             dist/age-plugin-1pass-*.tar.gz

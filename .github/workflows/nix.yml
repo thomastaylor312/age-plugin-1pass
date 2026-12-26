@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install Nix
-        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
@@ -41,7 +41,7 @@ jobs:
         # Read-through cache. On pull_request from forks the auth token is
         # unavailable so the action silently falls back to pull-only mode,
         # which is fine — we still benefit from the existing cache.
-        uses: cachix/cachix-action@f495f3ffa2f3810a92e5cc0abc2c5d6a2a07ec82 # v17
+        uses: cachix/cachix-action@db925c3132f7fabf33e4c53b1da69595cfb2405a # v17
         with:
           name: thomastaylor312
           authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
